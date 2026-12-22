@@ -20,6 +20,7 @@ All notable changes to Trove are documented in this file.
 ### Dependencies
 
 #### Changed
+- **The drivers and the extension require the root at v1.8.5.** They asked for v1.8.0 and v1.8.2, so installing one on its own resolved a root without the read order fix above.
 - **The root, `s3driver` and `bench` need Go 1.26.** They declared 1.25.7. OpenTelemetry v1.47.0 requires 1.26.0 and its fix was not backported, so a build on Go 1.25 with `GOTOOLCHAIN=local` stops with a version error.
 
 #### Fixed
