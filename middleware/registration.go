@@ -13,7 +13,9 @@ type Registration struct {
 	// This allows registering a bidirectional middleware for only reads or writes.
 	Direction Direction
 
-	// Priority controls execution order. Lower values run first.
+	// Priority controls execution order. Lower values run first on writes,
+	// and reads undo the writes in reverse. Read-only middleware runs after
+	// whatever has a lower priority.
 	// Default is 0. Use negative values to run before default priority.
 	Priority int
 }

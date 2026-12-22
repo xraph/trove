@@ -38,16 +38,18 @@ Every `Put()` and `Get()` call passes data through a resolved middleware pipelin
 
 ```
 Put:  data -> first.WrapWriter -> second.WrapWriter -> driver.Put
-Get:  driver.Get -> first.WrapReader -> second.WrapReader -> data
+Get:  driver.Get -> second.WrapReader -> first.WrapReader -> data
 ```
 
-Both paths apply the middleware in the same priority order. The read path isn't reversed, so two middleware that both transform bytes (compress and encrypt) don't round-trip: with compress first, `Get` returns compressed bytes. Don't put both on the same keys for now.
+Reads undo writes, so the last middleware to touch the data on the way in is the first one on the way out. List `compress` before `encrypt`: ciphertext doesn't compress.
+
+Read-only middleware has no write to undo. It runs after everything sorted before it, so a watermark registered after `encrypt` sees decrypted content. If you register the two halves of a transform separately, with `WithWriteMiddleware` and `WithReadMiddleware`, the resolver pairs them by instance, then by name, and puts the read half where it undoes the write.
 
 The pipeline is assembled per operation by the `Resolver`, which:
 
 1. Filters middleware by direction (read, write or both)
 2. Filters middleware by scope (bucket, key pattern, content type or a custom predicate)
-3. Sorts by priority (lower runs first; the default is 0)
+3. Sorts by priority (lower runs first on writes; the default is 0), and reverses that for reads
 4. Caches the result for repeated lookups (LRU, 1024 entries)
 
 ## Direction
@@ -118,7 +120,7 @@ trove.WithScopedMiddleware(scope, mw)
 trove.WithScopedReadMiddleware(scope, mw)
 trove.WithScopedWriteMiddleware(scope, mw)
 
-// Explicit priority (lower = runs first).
+// Explicit priority (lower runs first on writes, last on reads).
 trove.WithMiddlewareAt(10, mw)
 ```
 

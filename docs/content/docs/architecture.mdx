@@ -97,7 +97,7 @@ User Code
 
 In code the router runs first, because the operation's span names the driver that serves it. The `put object` span opens there, the middleware runs under it, and the driver call gets the span's context with the caller's baggage removed. [Observability](/docs/integration/observability) lists every span.
 
-On the `Get` (read) path, data flows from the driver through the read middleware before it reaches the caller. The read pipeline runs in the same priority order as the write pipeline, not the reverse, so two byte-transforming middleware (compress and encrypt) don't round-trip today. See [Middleware](/docs/storage/middleware).
+On the `Get` (read) path, data flows from the driver through the read middleware before it reaches the caller. The read pipeline undoes the write pipeline in reverse order, so data that was compressed and then encrypted is decrypted and then decompressed. See [Middleware](/docs/storage/middleware).
 
 ```
 User Code
@@ -108,7 +108,7 @@ User Code
    ├── 2. Router → resolve backend
    ├── 3. Driver.Get → *ObjectReader
    └── 4. Middleware Pipeline (Read)
-           reader -> [mw 1] -> [mw 2] -> ... -> caller
+           reader -> ... -> [mw 2] -> [mw 1] -> caller
 ```
 
 ## Multi-Backend Routing
@@ -224,7 +224,7 @@ t.UseMiddleware(middleware.Registration{
 })
 ```
 
-- **Priority** controls execution order. Lower values run first.
+- **Priority** controls execution order. Lower values run first on writes and last on reads.
 - **Direction override** allows registering a bidirectional middleware for only reads or writes.
 - The `Resolver` evaluates all registrations, filters by scope match, sorts by priority, and returns the ordered pipeline.
 
@@ -238,6 +238,7 @@ Registration[]
    ├── Filter by direction (Read or Write)
    ├── Filter by scope match (ctx, bucket, key)
    ├── Sort by priority (ascending), then registration order
+   ├── For reads, reverse the middleware that undoes a write
    │
    └── Pipeline: [mw1, mw2, mw3, ...]
 ```

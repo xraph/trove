@@ -120,7 +120,7 @@ type RetryPolicy struct {
 | `WithWriteMiddleware(mws ...middleware.Middleware)` | Global, write path only |
 | `WithScopedMiddleware(scope middleware.Scope, mws ...middleware.Middleware)` | Middleware limited to a scope |
 | `WithScopedReadMiddleware(scope, mws...)`, `WithScopedWriteMiddleware(scope, mws...)` | Scoped, one direction |
-| `WithMiddlewareAt(priority int, mws ...middleware.Middleware)` | Global middleware at a priority (lower runs first) |
+| `WithMiddlewareAt(priority int, mws ...middleware.Middleware)` | Global middleware at a priority (lower runs first on writes, last on reads) |
 | `WithCAS(alg cas.HashAlgorithm)` | Turn on content-addressable storage over the primary driver |
 | `WithMetrics(r observe.Recorder)` | Record operation, scan and CAS metrics on `r`. Nil, the default, records nothing |
 
@@ -298,7 +298,7 @@ type Registration struct {
     Middleware Middleware
     Scope      Scope     // nil means ScopeGlobal
     Direction  Direction // 0 means the middleware's own Direction()
-    Priority   int       // lower runs first; default 0
+    Priority   int       // lower runs first on writes, last on reads; default 0
 }
 ```
 
@@ -328,7 +328,7 @@ func (r *Resolver) ResolveRead(ctx context.Context, bucket, key string) []ReadMi
 func (r *Resolver) ResolveWrite(ctx context.Context, bucket, key string) []WriteMiddleware
 ```
 
-Both resolve methods sort by priority, then registration order, and cache the result per bucket and key.
+Both resolve methods cache the result per bucket and key. `ResolveWrite` sorts by priority, then registration order. `ResolveRead` returns the order that undoes those writes, with read-only middleware kept after whatever was sorted before it.
 
 ---
 

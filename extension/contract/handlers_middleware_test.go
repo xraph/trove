@@ -55,10 +55,8 @@ func TestMiddlewareList_MatchesAKeyAndWarns(t *testing.T) {
 			t.Errorf("%s matches logs/a.txt: write=%v read=%v, want %v", r.Name, *r.MatchesWrite, *r.MatchesRead, wantMatch)
 		}
 	}
-	for _, code := range []string{"read-order", "bypass"} {
-		if !hasWarning(out, code) {
-			t.Errorf("missing warning %q in %+v", code, out.Warnings)
-		}
+	if !hasWarning(out, "bypass") {
+		t.Errorf("missing warning %q in %+v", "bypass", out.Warnings)
 	}
 }
 

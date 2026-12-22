@@ -335,7 +335,7 @@ t, _ := trove.Open(drv,
 
 ## Pipeline Ordering
 
-Middleware runs in priority order: lower numbers first, and the default is 0. Registrations with the same priority keep the order you registered them in. Control ordering with `WithMiddlewareAt`:
+Writes run middleware in priority order: lower numbers first, and the default is 0. Registrations with the same priority keep the order you registered them in. Control ordering with `WithMiddlewareAt`:
 
 ```go
 t, _ := trove.Open(drv,
@@ -355,8 +355,19 @@ On the write path, data flows through the middleware in priority order:
 data -> scan (10) -> encrypt (20) -> driver.Put
 ```
 
+The read path undoes that in reverse, so the middleware closest to the driver goes first. With `compress` at 10 and `encrypt` at 20:
+
+```
+Put:  data -> compress (10) -> encrypt (20) -> driver.Put
+Get:  driver.Get -> decrypt (20) -> decompress (10) -> data
+```
+
+Put `compress` before `encrypt`. The other order round-trips too, but ciphertext doesn't compress, so you'd store it at full size.
+
+Read-only middleware such as `watermark` has no write to undo. It runs after everything with a lower priority (or registered earlier at the same one), so register it last to have it see the original content.
+
 <Callout type="warn">
-The read path applies middleware in the same priority order as the write path, not the reverse. Two middleware that both transform bytes therefore don't round-trip: with compression before encryption, `Get` hands you the still-compressed bytes. Don't combine `compress` and `encrypt` on the same keys for now. (Registering `encrypt` first appears to work only because compressed ciphertext never comes out smaller, so the size guard skips compression altogether.)
+Up to v1.8.4 reads ran in the same order as writes, and `compress` followed by `encrypt` returned compressed bytes with no error. The stored objects are fine and read correctly now. If you worked around it by listing `encrypt` before `compress` over objects written the other way, switch back to `compress` first when you upgrade.
 </Callout>
 
 ## Runtime Registration

@@ -143,9 +143,6 @@ code, in Trove core, a driver or the extension.
   key-provider hook exists and nothing constructs it. The templ Settings page
   showed "Encryption" switched on all the same. The Overview now says
   "Configured, not applied".
-- The read pipeline is not reversed. Register compress and encrypt together
-  and you get compressed bytes back from a download, with no error. The docs say
-  the opposite, and give a default priority of 100 that the code doesn't use.
 - `ScopeContentType` matches the key's extension, not the content type, and
   only for `x/*` entries.
 - The resolver's cache ignores `ctx`, and a stale entry can keep an old

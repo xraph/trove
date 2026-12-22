@@ -4,6 +4,19 @@ All notable changes to Trove are documented in this file.
 
 ## [Unreleased]
 
+### Middleware
+
+#### Fixed
+- **`Get` returned wrong bytes, with no error, when two middleware both transformed the data.** Reads ran the middleware in write order, so `WithMiddleware(compress.New(), encrypt.New(...))` tried to decompress ciphertext, passed it through, decrypted it and handed you the compressed bytes. Reads now undo writes in reverse, by priority and then registration order. The write path is unchanged, so objects you already stored read back correctly.
+- Read-only middleware (`watermark`) still runs after whatever was registered before it. The halves of a transform registered with `WithWriteMiddleware` and `WithReadMiddleware` are paired by instance, then by name, so a read list you had reversed by hand keeps working.
+- The dashboard's Middleware page no longer warns about read order.
+
+#### Before you upgrade
+- **If you worked around this by moving `encrypt` before `compress`, move `compress` back to the front.** Objects written while `compress` came first only read correctly that way round now, and with `encrypt` first you get compressed bytes and no error. Objects written with `encrypt` first read correctly either way.
+- `Resolver.ResolveRead` returns the new order.
+
+---
+
 ### Telemetry
 
 #### Added
