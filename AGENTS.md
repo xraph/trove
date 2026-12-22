@@ -20,7 +20,7 @@ Each sub-module requires the root at a released version and carries `replace git
 
 ## Commands
 
-The Go version is per module. The root, `azuredriver`, `s3driver` and `bench` declare 1.25.7, while `extension`, `gcsdriver` and `sftpdriver` declare 1.26.0, so you want a 1.26 toolchain locally. Always build with `GOWORK=off`.
+The Go version is per module. The root, the four drivers and `bench` declare 1.26.0, while `extension` declares 1.27.0, so you want a 1.27 toolchain locally. Always build with `GOWORK=off`.
 
 Root module:
 
@@ -56,7 +56,7 @@ cd bench && GOWORK=off go test -tags bench -bench=. -benchmem -count=1 -timeout=
 
 | Job | Scope | What it runs |
 |---|---|---|
-| `ci` (shared `xraph/workflows` `go-ci.yml@v1`, Go 1.25) | root | `make test`, race coverage, golangci-lint, `gofmt -l .`, `make vet`, a `go mod tidy` diff, gosec (gating), govulncheck (reporting only), and a check that nested modules require the root at a version the proxy can serve |
+| `ci` (shared `xraph/workflows` `go-ci.yml@v1`, Go 1.26) | root | `make test`, race coverage, golangci-lint, `gofmt -l .`, `make vet`, a `go mod tidy` diff, gosec (gating), govulncheck (reporting only), and a check that nested modules require the root at a version the proxy can serve |
 | `vulncheck` | root, extension, the four drivers | `.github/actions/govulncheck-gate` per module |
 | `drivers` | each driver module | tidy diff, `go build ./...`, `go test -race -count=1 ./...` |
 | `extension` | `extension` | tidy diff, build, `go test -race -count=1 ./...` |
@@ -160,7 +160,7 @@ Commits use conventional commits with a scope, for example `fix(extension): ...`
 
 ## Dependencies
 
-The root module has no xraph dependencies, and the only xraph module the drivers depend on is the root. The root does depend on the OpenTelemetry API (`go.opentelemetry.io/otel` at the version forge pins), for its spans. `extension` depends on `github.com/xraph/chronicle`, `dispatch`, `vault`, `warden`, `grove` (with `mongodriver`, `pgdriver` and `sqlitedriver`), `forge`, `go-utils` and `vessel`. See each `go.mod` for versions.
+The root module has no xraph dependencies, and the only xraph module the drivers depend on is the root. The root does depend on the OpenTelemetry API (`go.opentelemetry.io/otel` at the version forge pins, or newer when a security fix needs it), for its spans. `extension` depends on `github.com/xraph/chronicle`, `dispatch`, `vault`, `warden`, `grove` (with `mongodriver`, `pgdriver` and `sqlitedriver`), `forge`, `go-utils` and `vessel`. See each `go.mod` for versions.
 
 Dispatch and fabriq depend on the trove root, and `cortex/inttest` pulls it in indirectly.
 

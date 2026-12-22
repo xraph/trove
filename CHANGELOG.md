@@ -4,6 +4,18 @@ All notable changes to Trove are documented in this file.
 
 ## [Unreleased]
 
+### Dependencies
+
+#### Changed
+- **The root, `s3driver` and `bench` need Go 1.26.** They declared 1.25.7. OpenTelemetry v1.47.0 requires 1.26.0 and its fix was not backported, so a build on Go 1.25 with `GOTOOLCHAIN=local` stops with a version error.
+
+#### Fixed
+- **`klauspost/compress` v1.18.4 → v1.20.4** for GO-2026-6865, a panic the compress middleware could reach while writing an object.
+- **OpenTelemetry v1.45.0 → v1.47.0 in the root** for GO-2026-6974, a bypass of the span attribute length limit.
+- **`golang.org/x/net` → v0.64.0 in `extension`, `azuredriver` and `gcsdriver`** for GO-2026-7051 and GO-2026-7052, both excessive CPU use. In `azuredriver` this and `golang.org/x/text` v0.44.0 also clear GO-2026-4918, GO-2026-5026 and GO-2026-5970, which were on the allowlist.
+
+---
+
 ### Telemetry
 
 #### Added

@@ -6,13 +6,13 @@
 
 Trove is an open-source Go library for object and file storage. You write against one API (`Put`, `Get`, `List`, `Copy`, buckets) and pick the backend at startup: local disk, memory, Amazon S3 and S3-compatible stores like MinIO, Google Cloud Storage, Azure Blob Storage or SFTP. On top of that you get a middleware pipeline for encryption, compression, virus scanning and deduplication, routing of keys to different backends, content-addressable storage, and an `io/fs` view of a bucket. It runs on its own or as a [Forge](https://github.com/xraph/forge) extension.
 
-[![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/dl/) [![CI](https://github.com/xraph/trove/actions/workflows/ci.yml/badge.svg)](https://github.com/xraph/trove/actions/workflows/ci.yml) [![Go Reference](https://pkg.go.dev/badge/github.com/xraph/trove.svg)](https://pkg.go.dev/github.com/xraph/trove) [![GitHub Stars](https://img.shields.io/github/stars/xraph/trove?style=flat)](https://github.com/xraph/trove/stargazers)
+[![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/dl/) [![CI](https://github.com/xraph/trove/actions/workflows/ci.yml/badge.svg)](https://github.com/xraph/trove/actions/workflows/ci.yml) [![Go Reference](https://pkg.go.dev/badge/github.com/xraph/trove.svg)](https://pkg.go.dev/github.com/xraph/trove) [![GitHub Stars](https://img.shields.io/github/stars/xraph/trove?style=flat)](https://github.com/xraph/trove/stargazers)
 
 [Documentation](https://www.xraph.com/docs/trove) · [Quick start](#quick-start) · [Drivers](#storage-drivers) · [Middleware](#middleware) · [Routing](#route-keys-to-different-backends) · [CAS and VFS](#content-addressable-storage) · [Forge](#use-it-with-forge) · [FAQ](#faq)
 
 ## Quick start
 
-You need [Go 1.25 or later](https://go.dev/dl/). The local disk driver lives in the root module, so one `go get` is enough to try it:
+You need [Go 1.26 or later](https://go.dev/dl/). The local disk driver lives in the root module, so one `go get` is enough to try it:
 
 ```bash
 mkdir hello-trove
@@ -338,7 +338,7 @@ make lint
 (cd drivers/s3driver && GOWORK=off go test -race -count=1 ./...)
 ```
 
-The `extension`, `gcsdriver` and `sftpdriver` modules need Go 1.26. The driver integration tests sit behind the `integration` build tag and need a local MinIO, Azurite, fake-gcs-server or SFTP container, which the top of each `integration_test.go` shows how to start. Benchmarks need `-tags bench`. Several `-all` Makefile targets don't work in this repo, and [AGENTS.md](AGENTS.md) lists which ones, along with the CI jobs and the release workflow. Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
+The `extension` module needs Go 1.27, and the root and the drivers need Go 1.26. The driver integration tests sit behind the `integration` build tag and need a local MinIO, Azurite, fake-gcs-server or SFTP container, which the top of each `integration_test.go` shows how to start. Benchmarks need `-tags bench`. Several `-all` Makefile targets don't work in this repo, and [AGENTS.md](AGENTS.md) lists which ones, along with the CI jobs and the release workflow. Commits follow [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## License
 
