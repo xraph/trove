@@ -5,7 +5,7 @@ description: "Integrating Trove into a Forge application with DI, config, and li
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-The `github.com/xraph/trove/extension` module plugs Trove into a [Forge](https://github.com/xraph/forge) app. It opens the storage driver from a DSN during `Register`, creates the default bucket, keeps object and bucket metadata in a Grove database when one is in the container, provides `*trove.Trove` through DI, reports health and closes the driver on shutdown. It's a separate module and needs Go 1.26, the same as Forge.
+The `github.com/xraph/trove/extension` module plugs Trove into a [Forge](https://github.com/xraph/forge) app. It opens the storage driver from a DSN during `Register`, creates the default bucket, keeps object and bucket metadata in a Grove database when one is in the container, provides `*trove.Trove` through DI, reports health and closes the driver on shutdown. It's a separate module and needs Go 1.27.
 
 ```bash
 go get github.com/xraph/trove/extension@latest

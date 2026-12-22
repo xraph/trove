@@ -65,8 +65,8 @@ jobs:
         uses: actions/setup-go@v6
         with:
           # One toolchain serves the whole job, which builds the root module
-          # and extension/. extension depends on forge and requires 1.26.0
-          # while the root, a leaf, still declares 1.25.7 — so take the higher.
+          # and extension/. extension requires 1.27.0 while
+          # the root, a leaf, declares 1.26.0, so take the higher.
           go-version-file: extension/go.mod
           cache: true
           cache-dependency-path: go.sum
