@@ -96,7 +96,7 @@ type Registration struct {
     Middleware Middleware      // The middleware instance
     Scope      Scope          // When to activate (default: ScopeGlobal)
     Direction  Direction      // Override the middleware's Direction() (0 = use default)
-    Priority   int            // Execution order (lower runs first, default: 0)
+    Priority   int            // Execution order (lower runs first on writes, last on reads; default: 0)
 }
 ```
 
@@ -104,7 +104,7 @@ Register middleware at construction time:
 
 ```go
 t, _ := trove.Open(drv,
-    trove.WithMiddleware(encryptor, compressor),                  // Global, both directions
+    trove.WithMiddleware(compressor, encryptor),                  // Global, both directions
     trove.WithReadMiddleware(watermarker),                        // Global, reads only
     trove.WithScopedMiddleware(pdfScope, scanner),                // Scoped, both directions
     trove.WithMiddlewareAt(-10, rateLimiter),                     // Priority -10 runs first
@@ -132,7 +132,8 @@ The `Resolver` assembles the effective middleware chain per-operation. For each 
 2. Filters by direction (read or write)
 3. Evaluates each scope against the current `(ctx, bucket, key)`
 4. Sorts matching middleware by priority (lower first), then registration order
-5. Returns the ordered pipeline
+5. For reads, reverses the middleware that also ran on the write, so the pipeline undoes it. Read-only middleware keeps following what was sorted before it
+6. Returns the ordered pipeline
 
 Results are cached with an LRU cache (1024 entries) that invalidates on registration changes.
 

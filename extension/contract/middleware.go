@@ -61,8 +61,9 @@ func rowOf(r middleware.Registration) middlewareRow {
 	}
 }
 
-// ordered returns the registrations in the order Trove runs them: by
-// priority, then in registration order.
+// ordered returns the registrations in the order Trove runs them on a
+// write: by priority, then in registration order. A read undoes them in
+// reverse.
 func ordered(t *trove.Trove) []middleware.Registration {
 	regs := t.Resolver().Registrations()
 	sort.SliceStable(regs, func(i, j int) bool { return regs[i].Priority < regs[j].Priority })
@@ -97,7 +98,7 @@ func scopeHas(s middleware.Scope, pred func(middleware.Scope) bool) bool {
 }
 
 // matchingRegs returns the registrations that run for bucket and key in
-// direction dir, in run order. matching builds its rows from it, so the two
+// direction dir, in write order. matching builds its rows from it, so the two
 // cannot disagree.
 func matchingRegs(ctx context.Context, t *trove.Trove, bucket, key string, dir middleware.Direction) []middleware.Registration {
 	regs := []middleware.Registration{}
@@ -110,7 +111,7 @@ func matchingRegs(ctx context.Context, t *trove.Trove, bucket, key string, dir m
 }
 
 // matching returns the registrations that run for bucket and key in
-// direction dir, in run order. It evaluates scopes now, so it describes
+// direction dir, in write order. It evaluates scopes now, so it describes
 // the current configuration, never how an existing object was written:
 // Trove records nothing per object.
 func matching(ctx context.Context, t *trove.Trove, bucket, key string, dir middleware.Direction) []middlewareRow {
@@ -123,7 +124,7 @@ func matching(ctx context.Context, t *trove.Trove, bucket, key string, dir middl
 }
 
 // matchingAny returns every registration that runs for bucket and key in
-// either direction, once each, in run order.
+// either direction, once each, in write order.
 func matchingAny(ctx context.Context, t *trove.Trove, bucket, key string) []middlewareRow {
 	return matching(ctx, t, bucket, key, middleware.DirectionReadWrite)
 }

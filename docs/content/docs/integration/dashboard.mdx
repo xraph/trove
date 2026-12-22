@@ -83,7 +83,7 @@ To upload, drop files anywhere on the listing or use Upload files in the header.
 
 ### Middleware
 
-Every middleware registered on the store, in the order it runs, with its direction, scope and priority. Type a bucket and a key into the form and press Test, and two more columns show which middleware runs on write and which on read for that object. Use it to check what a key will go through before you upload to it.
+Every middleware registered on the store, in the order it runs on a write (reads undo it in reverse), with its direction, scope and priority. Type a bucket and a key into the form and press Test, and two more columns show which middleware runs on write and which on read for that object. Use it to check what a key will go through before you upload to it.
 
 ### CAS
 

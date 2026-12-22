@@ -98,7 +98,8 @@ func TestResolver_PriorityOrdering(t *testing.T) {
 
 	pipeline := r.ResolveRead(ctx, "bucket", "key")
 	require.Len(t, pipeline, 3)
-	// Pipeline should be sorted by priority: high(10), mid(30), low(50).
+	// Reads undo writes, so the highest priority value comes first.
+	assert.Equal(t, []string{"low", "mid", "high"}, names(pipeline))
 }
 
 func TestResolver_StableOrdering(t *testing.T) {
@@ -115,8 +116,10 @@ func TestResolver_StableOrdering(t *testing.T) {
 		Priority:   0,
 	})
 
-	pipeline := r.ResolveRead(ctx, "bucket", "key")
+	pipeline := r.ResolveWrite(ctx, "bucket", "key")
 	require.Len(t, pipeline, 2)
+	assert.Equal(t, "first", pipeline[0].(Middleware).Name())
+	assert.Equal(t, "second", pipeline[1].(Middleware).Name())
 }
 
 func TestResolver_ScopeFiltering(t *testing.T) {
@@ -218,4 +221,74 @@ func TestResolver_Cache(t *testing.T) {
 
 	p3 := r.ResolveRead(ctx, "bucket", "key")
 	require.Len(t, p3, 2)
+}
+
+func names(pipeline []ReadMiddleware) []string {
+	out := make([]string, len(pipeline))
+	for i, m := range pipeline {
+		out[i] = m.(Middleware).Name()
+	}
+	return out
+}
+
+func TestResolver_ReadOrder(t *testing.T) {
+	both := func(name string, priority int) Registration {
+		return Registration{Middleware: &testMiddleware{name: name, dir: DirectionReadWrite}, Priority: priority}
+	}
+	only := func(name string, dir Direction) Registration {
+		return Registration{Middleware: &testMiddleware{name: name, dir: DirectionReadWrite}, Direction: dir}
+	}
+	r, w := DirectionRead, DirectionWrite
+
+	tests := map[string]struct {
+		regs []Registration
+		want []string
+	}{
+		"reverses registration order":        {[]Registration{both("a", 0), both("b", 0), both("c", 0)}, []string{"c", "b", "a"}},
+		"reverses priority order":            {[]Registration{both("low", 50), both("high", 10), both("mid", 30)}, []string{"low", "mid", "high"}},
+		"read-only last stays last":          {[]Registration{both("a", 0), both("b", 0), only("ro", r)}, []string{"b", "a", "ro"}},
+		"read-only first stays first":        {[]Registration{only("ro", r), both("a", 0), both("b", 0)}, []string{"ro", "b", "a"}},
+		"read-only follows what preceded it": {[]Registration{both("a", 0), only("ro", r), both("b", 0)}, []string{"b", "a", "ro"}},
+		"read-only keep their own order":     {[]Registration{both("a", 0), only("r1", r), only("r2", r)}, []string{"a", "r1", "r2"}},
+		"no writers keeps the listed order":  {[]Registration{only("r1", r), only("r2", r)}, []string{"r1", "r2"}},
+		"split registrations pair by name":   {[]Registration{only("a", w), only("b", w), only("a", r), only("b", r)}, []string{"b", "a"}},
+		"split registrations already undone": {[]Registration{only("a", w), only("b", w), only("b", r), only("a", r)}, []string{"b", "a"}},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			res := NewResolver()
+			for _, reg := range tt.regs {
+				res.Register(reg)
+			}
+			assert.Equal(t, tt.want, names(res.ResolveRead(context.Background(), "b", "k")))
+			assert.Equal(t, tt.want, names(res.ResolveRead(context.Background(), "b", "k")), "cached")
+		})
+	}
+}
+
+// uncomparable panics under ==.
+type uncomparable struct {
+	testMiddleware
+	_ []string
+}
+
+func (m uncomparable) Name() string         { return m.name }
+func (m uncomparable) Direction() Direction { return m.dir }
+
+func (m uncomparable) WrapReader(_ context.Context, r io.ReadCloser, _ *driver.ObjectInfo) (io.ReadCloser, error) {
+	return r, nil
+}
+
+func (m uncomparable) WrapWriter(_ context.Context, w io.WriteCloser, _ string) (io.WriteCloser, error) {
+	return w, nil
+}
+
+func TestResolver_ReadOrder_UncomparableMiddleware(t *testing.T) {
+	r := NewResolver()
+	for _, dir := range []Direction{DirectionWrite, DirectionRead} {
+		for _, name := range []string{"a", "b"} {
+			r.Register(Registration{Middleware: uncomparable{testMiddleware: testMiddleware{name: name}}, Direction: dir})
+		}
+	}
+	assert.Equal(t, []string{"b", "a"}, names(r.ResolveRead(context.Background(), "b", "k")))
 }

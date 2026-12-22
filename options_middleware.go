@@ -6,6 +6,8 @@ import (
 )
 
 // WithMiddleware registers global middleware (read + write, all operations).
+// Writes run them in the order given and reads undo them in reverse, so list
+// compression before encryption.
 func WithMiddleware(mws ...middleware.Middleware) Option {
 	return func(t *Trove) error {
 		for _, mw := range mws {
@@ -19,6 +21,9 @@ func WithMiddleware(mws ...middleware.Middleware) Option {
 }
 
 // WithReadMiddleware registers middleware that only runs on the download/read path.
+// One that also runs on the write path (the same instance, or the same name)
+// is placed to undo it, whatever its position here. The rest run after the
+// middleware registered before them.
 func WithReadMiddleware(mws ...middleware.Middleware) Option {
 	return func(t *Trove) error {
 		for _, mw := range mws {
@@ -87,7 +92,8 @@ func WithScopedWriteMiddleware(scope middleware.Scope, mws ...middleware.Middlew
 	}
 }
 
-// WithMiddlewareAt registers middleware with explicit priority (lower = runs first).
+// WithMiddlewareAt registers middleware with explicit priority. Lower runs first
+// on writes, and so last on reads.
 func WithMiddlewareAt(priority int, mws ...middleware.Middleware) Option {
 	return func(t *Trove) error {
 		for _, mw := range mws {

@@ -435,7 +435,9 @@ func (t *Trove) applyWritePipeline(ctx context.Context, r io.Reader, key string,
 	return pr
 }
 
-// applyReadPipeline wraps the reader through the read middleware chain.
+// applyReadPipeline wraps the reader through the read middleware chain. The
+// first middleware is the innermost and sees the stored bytes. The resolver
+// has already put the pipeline in the order that undoes the write path.
 func (t *Trove) applyReadPipeline(ctx context.Context, r io.ReadCloser, info *driver.ObjectInfo, pipeline []middleware.ReadMiddleware) (io.ReadCloser, error) {
 	var err error
 	for _, mw := range pipeline {

@@ -39,11 +39,9 @@ func middlewareListHandler(deps Deps) func(context.Context, middlewareListInput,
 		test := in.Bucket != "" && in.Key != ""
 
 		out := middlewareListOutput{Registrations: []middlewareRegistration{}, Warnings: []middlewareWarning{}}
-		names := map[string]bool{}
 		contentTypeScope, customScope := false, false
 		for _, r := range ordered(st.Trove) {
 			row := middlewareRegistration{middlewareRow: rowOf(r)}
-			names[row.Name] = true
 			if scopeHas(scopeOf(r), func(s middleware.Scope) bool {
 				_, ok := s.(*middleware.ScopeContentType)
 				return ok
@@ -65,12 +63,6 @@ func middlewareListHandler(deps Deps) func(context.Context, middlewareListInput,
 			out.Registrations = append(out.Registrations, row)
 		}
 
-		if names["compress"] && names["encrypt"] {
-			out.Warnings = append(out.Warnings, middlewareWarning{
-				Code:    "read-order",
-				Message: "Reads run middleware in the same order as writes instead of reversed. With compress and encrypt both registered, a download can return compressed bytes without an error.",
-			})
-		}
 		if contentTypeScope {
 			out.Warnings = append(out.Warnings, middlewareWarning{
 				Code:    "content-type-scope",
